@@ -58,7 +58,15 @@ public class PreferenceConfiguration {
     private static final String VIBRATE_FALLBACK_PREF_STRING = "checkbox_vibrate_fallback";
     private static final String VIBRATE_FALLBACK_STRENGTH_PREF_STRING = "seekbar_vibrate_fallback_strength";
     private static final String FLIP_FACE_BUTTONS_PREF_STRING = "checkbox_flip_face_buttons";
-    private static final String TOUCHSCREEN_TRACKPAD_PREF_STRING = "checkbox_touchscreen_trackpad";
+    public enum TouchMode {
+        TRACKPAD,
+        DIRECT_MOUSE,
+        NATIVE_TOUCH
+    }
+
+    private static final String LEGACY_TOUCHSCREEN_TRACKPAD_PREF_STRING = "checkbox_touchscreen_trackpad";
+    private static final String TOUCH_MODE_PREF_STRING = "touch_mode";
+    private static final String WINDOWS_TOUCH_KEYBOARD_PREF_STRING = "checkbox_windows_touch_keyboard";
     private static final String LATENCY_TOAST_PREF_STRING = "checkbox_enable_post_stream_toast";
     private static final String FRAME_PACING_PREF_STRING = "frame_pacing";
     private static final String ABSOLUTE_MOUSE_MODE_PREF_STRING = "checkbox_absolute_mouse_mode";
@@ -98,6 +106,8 @@ public class PreferenceConfiguration {
     private static final int DEFAULT_VIBRATE_FALLBACK_STRENGTH = 100;
     private static final boolean DEFAULT_FLIP_FACE_BUTTONS = false;
     private static final boolean DEFAULT_TOUCHSCREEN_TRACKPAD = true;
+    private static final String DEFAULT_TOUCH_MODE = "trackpad";
+    private static final boolean DEFAULT_WINDOWS_TOUCH_KEYBOARD = true;
     private static final String DEFAULT_AUDIO_CONFIG = "2"; // Stereo
     private static final boolean DEFAULT_LATENCY_TOAST = false;
     private static final String DEFAULT_FRAME_PACING = "latency";
@@ -145,7 +155,8 @@ public class PreferenceConfiguration {
     public boolean vibrateOsc;
     public boolean vibrateFallbackToDevice;
     public int vibrateFallbackToDeviceStrength;
-    public boolean touchscreenTrackpad;
+    public TouchMode touchMode;
+    public boolean windowsTouchKeyboard;
     public MoonBridge.AudioConfiguration audioConfiguration;
     public int framePacing;
     public boolean absoluteMouseMode;
@@ -399,6 +410,30 @@ public class PreferenceConfiguration {
         }
     }
 
+    private static TouchMode getTouchModeValue(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+
+        // Migrate legacy touchscreen trackpad option to the new touch mode preference
+        if (prefs.contains(LEGACY_TOUCHSCREEN_TRACKPAD_PREF_STRING)) {
+            boolean legacyTrackpad = prefs.getBoolean(LEGACY_TOUCHSCREEN_TRACKPAD_PREF_STRING, DEFAULT_TOUCHSCREEN_TRACKPAD);
+            prefs.edit()
+                    .remove(LEGACY_TOUCHSCREEN_TRACKPAD_PREF_STRING)
+                    .putString(TOUCH_MODE_PREF_STRING, legacyTrackpad ? "trackpad" : "direct_mouse")
+                    .apply();
+        }
+
+        String str = prefs.getString(TOUCH_MODE_PREF_STRING, DEFAULT_TOUCH_MODE);
+        if (str.equals("direct_mouse")) {
+            return TouchMode.DIRECT_MOUSE;
+        }
+        else if (str.equals("native_touch")) {
+            return TouchMode.NATIVE_TOUCH;
+        }
+        else {
+            return TouchMode.TRACKPAD;
+        }
+    }
+
     private static AnalogStickForScrolling getAnalogStickForScrollingValue(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
@@ -592,7 +627,8 @@ public class PreferenceConfiguration {
         config.vibrateFallbackToDevice = prefs.getBoolean(VIBRATE_FALLBACK_PREF_STRING, DEFAULT_VIBRATE_FALLBACK);
         config.vibrateFallbackToDeviceStrength = prefs.getInt(VIBRATE_FALLBACK_STRENGTH_PREF_STRING, DEFAULT_VIBRATE_FALLBACK_STRENGTH);
         config.flipFaceButtons = prefs.getBoolean(FLIP_FACE_BUTTONS_PREF_STRING, DEFAULT_FLIP_FACE_BUTTONS);
-        config.touchscreenTrackpad = prefs.getBoolean(TOUCHSCREEN_TRACKPAD_PREF_STRING, DEFAULT_TOUCHSCREEN_TRACKPAD);
+        config.touchMode = getTouchModeValue(context);
+        config.windowsTouchKeyboard = prefs.getBoolean(WINDOWS_TOUCH_KEYBOARD_PREF_STRING, DEFAULT_WINDOWS_TOUCH_KEYBOARD);
         config.enableLatencyToast = prefs.getBoolean(LATENCY_TOAST_PREF_STRING, DEFAULT_LATENCY_TOAST);
         config.absoluteMouseMode = prefs.getBoolean(ABSOLUTE_MOUSE_MODE_PREF_STRING, DEFAULT_ABSOLUTE_MOUSE_MODE);
         config.enableAudioFx = prefs.getBoolean(ENABLE_AUDIO_FX_PREF_STRING, DEFAULT_ENABLE_AUDIO_FX);

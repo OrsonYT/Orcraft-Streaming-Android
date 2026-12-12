@@ -129,10 +129,17 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_input_settings"
         android:key="category_input_settings">
+        <ListPreference
+            android:key="touch_mode"
+            android:title="@string/title_touch_mode"
+            android:summary="@string/summary_touch_mode"
+            android:entries="@array/touch_mode_names"
+            android:entryValues="@array/touch_mode_values"
+            android:defaultValue="trackpad" />
         <CheckBoxPreference
-            android:key="checkbox_touchscreen_trackpad"
-            android:title="@string/title_checkbox_touchscreen_trackpad"
-            android:summary="@string/summary_checkbox_touchscreen_trackpad"
+            android:key="checkbox_windows_touch_keyboard"
+            android:title="@string/title_checkbox_windows_touch_keyboard"
+            android:summary="@string/summary_checkbox_windows_touch_keyboard"
             android:defaultValue="true" />
         <CheckBoxPreference
             android:key="checkbox_mouse_nav_buttons"

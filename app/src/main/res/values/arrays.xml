@@ -137,4 +137,15 @@
         <item>right</item>
         <item>left</item>
     </string-array>
+
+    <string-array name="touch_mode_names">
+        <item>@string/touch_mode_trackpad</item>
+        <item>@string/touch_mode_direct_mouse</item>
+        <item>@string/touch_mode_native_touch</item>
+    </string-array>
+    <string-array name="touch_mode_values" translatable="false">
+        <item>trackpad</item>
+        <item>direct_mouse</item>
+        <item>native_touch</item>
+    </string-array>
 </resources>

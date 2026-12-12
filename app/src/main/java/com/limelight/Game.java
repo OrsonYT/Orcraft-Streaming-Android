@@ -23,13 +23,22 @@ import com.limelight.nvstream.StreamConfiguration;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
+import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.input.ControllerPacket;
 import com.limelight.nvstream.input.KeyboardPacket;
 import com.limelight.nvstream.input.MouseButtonPacket;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Looper;
+import android.view.PixelCopy;
+import java.io.File;
+import java.io.FileOutputStream;
+
 import com.limelight.ui.GameGestures;
+import com.limelight.ui.QuickMenuOverlay;
 import com.limelight.ui.StreamView;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -112,6 +121,22 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private ControllerHandler controllerHandler;
     private KeyboardTranslator keyboardTranslator;
     private VirtualController virtualController;
+    private QuickMenuOverlay quickMenuOverlay;
+    private boolean virtualControllerVisible = false;
+    private NvHTTP touchKeyboardHttp;
+
+    private void syncWindowsTouchKeyboard(boolean enabled) {
+        if (touchKeyboardHttp == null) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                touchKeyboardHttp.setWindowsTouchKeyboard(enabled);
+            } catch (Exception ignored) {
+                // Ignore if host does not support this endpoint
+            }
+        }).start();
+    }
 
     private PreferenceConfiguration prefConfig;
     private SharedPreferences tombstonePrefs;
@@ -486,6 +511,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
+        try {
+            touchKeyboardHttp = new NvHTTP(new ComputerDetails.AddressTuple(host, port),
+                    httpsPort, uniqueId, serverCert, PlatformBinding.getCryptoProvider(this));
+        } catch (Exception ignored) {}
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator();
 
@@ -494,13 +523,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Initialize touch contexts
         for (int i = 0; i < touchContextMap.length; i++) {
-            if (!prefConfig.touchscreenTrackpad) {
-                touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView);
-            }
-            else {
+            if (prefConfig.touchMode == PreferenceConfiguration.TouchMode.TRACKPAD) {
                 touchContextMap[i] = new RelativeTouchContext(conn, i,
                         REFERENCE_HORIZ_RES, REFERENCE_VERT_RES,
                         streamView, prefConfig);
+            }
+            else {
+                touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView);
             }
         }
 
@@ -511,6 +540,111 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     this);
             virtualController.refreshLayout();
             virtualController.show();
+            virtualControllerVisible = true;
+        }
+
+        quickMenuOverlay = new QuickMenuOverlay(this, (FrameLayout)streamView.getParent(),
+                conn, prefConfig, new QuickMenuOverlay.Callbacks() {
+            @Override
+            public void onTouchModeChanged(PreferenceConfiguration.TouchMode newMode) {
+                prefConfig.touchMode = newMode;
+                for (int i = 0; i < touchContextMap.length; i++) {
+                    if (newMode == PreferenceConfiguration.TouchMode.TRACKPAD) {
+                        touchContextMap[i] = new RelativeTouchContext(conn, i,
+                                REFERENCE_HORIZ_RES, REFERENCE_VERT_RES,
+                                streamView, prefConfig);
+                    } else {
+                        touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView);
+                    }
+                }
+                syncWindowsTouchKeyboard(prefConfig.windowsTouchKeyboard &&
+                        newMode == PreferenceConfiguration.TouchMode.NATIVE_TOUCH);
+            }
+
+            @Override
+            public void onWindowsTouchKeyboardChanged(boolean enabled) {
+                syncWindowsTouchKeyboard(enabled &&
+                        prefConfig.touchMode == PreferenceConfiguration.TouchMode.NATIVE_TOUCH);
+            }
+
+            @Override
+            public void onRestartStreaming() {
+                Runnable launchRestart = () -> {
+                    Intent restartIntent = new Intent(getIntent());
+                    restartIntent.putExtra("RestartingStream", true);
+                    finish();
+                    overridePendingTransition(0, 0);
+                    startActivity(restartIntent);
+                    overridePendingTransition(0, 0);
+                };
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+                        streamView.getWidth() > 0 && streamView.getHeight() > 0 &&
+                        streamView.getHolder().getSurface() != null &&
+                        streamView.getHolder().getSurface().isValid()) {
+                    Bitmap capture = Bitmap.createBitmap(streamView.getWidth(), streamView.getHeight(), Bitmap.Config.ARGB_8888);
+                    try {
+                        PixelCopy.request(streamView, capture, copyResult -> {
+                            Bitmap blurred = (copyResult == PixelCopy.SUCCESS)
+                                    ? QuickMenuOverlay.blurBitmap(capture)
+                                    : null;
+                            if (blurred != null) {
+                                try (FileOutputStream fos = new FileOutputStream(new File(getCacheDir(), "restart_frame.png"))) {
+                                    blurred.compress(Bitmap.CompressFormat.PNG, 90, fos);
+                                } catch (Exception ignored) {}
+                            }
+                            runOnUiThread(() -> {
+                                quickMenuOverlay.showRestartingOverlay(blurred);
+                                launchRestart.run();
+                            });
+                        }, new Handler(Looper.getMainLooper()));
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                quickMenuOverlay.showRestartingOverlay(null);
+                launchRestart.run();
+            }
+
+            @Override
+            public void onQuitStreaming() {
+                finish();
+            }
+
+            @Override
+            public void onToggleKeyboard() {
+                toggleKeyboard();
+            }
+
+            @Override
+            public void onToggleVirtualController() {
+                if (virtualController == null) {
+                    virtualController = new VirtualController(controllerHandler,
+                            (FrameLayout)streamView.getParent(),
+                            Game.this);
+                    virtualController.refreshLayout();
+                    virtualController.show();
+                    virtualControllerVisible = true;
+                } else if (virtualControllerVisible) {
+                    virtualController.hide();
+                    virtualControllerVisible = false;
+                } else {
+                    virtualController.show();
+                    virtualControllerVisible = true;
+                }
+            }
+
+            @Override
+            public boolean isVirtualControllerVisible() {
+                return virtualControllerVisible;
+            }
+        });
+
+        if (getIntent().getBooleanExtra("RestartingStream", false)) {
+            File frameFile = new File(getCacheDir(), "restart_frame.png");
+            Bitmap cached = frameFile.exists() ? BitmapFactory.decodeFile(frameFile.getAbsolutePath()) : null;
+            quickMenuOverlay.showRestartingOverlay(cached);
+        } else {
+            quickMenuOverlay.showConnectingOverlay("Démarrage du streaming...");
         }
 
         if (prefConfig.usbDriver) {
@@ -1034,6 +1168,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
+        syncWindowsTouchKeyboard(false);
         super.onDestroy();
 
         if (controllerHandler != null) {
@@ -2003,7 +2138,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // If this is the parent view, we'll offset our coordinates to appear as if they
                 // are relative to the StreamView like our StreamView touch events are.
                 float xOffset, yOffset;
-                if (view != streamView && !prefConfig.touchscreenTrackpad) {
+                if (view != streamView && prefConfig.touchMode != PreferenceConfiguration.TouchMode.TRACKPAD) {
                     xOffset = -streamView.getX();
                     yOffset = -streamView.getY();
                 }
@@ -2016,6 +2151,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 int eventX = (int)(event.getX(actionIndex) + xOffset);
                 int eventY = (int)(event.getY(actionIndex) + yOffset);
+
+                if (prefConfig.touchMode == PreferenceConfiguration.TouchMode.NATIVE_TOUCH &&
+                        trySendTouchEvent(view, event)) {
+                    // If this host supports native touch events and native touch mode is selected,
+                    // send it directly as a touch event.
+                    return true;
+                }
 
                 // Special handling for 3 finger gesture
                 if (event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN &&
@@ -2031,15 +2173,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                     return true;
                 }
-
-                // TODO: Re-enable native touch when have a better solution for handling
-                // cancelled touches from Android gestures and 3 finger taps to activate
-                // the software keyboard.
-                /*if (!prefConfig.touchscreenTrackpad && trySendTouchEvent(view, event)) {
-                    // If this host supports touch events and absolute touch is enabled,
-                    // send it directly as a touch event.
-                    return true;
-                }*/
 
                 TouchContext context = getTouchContext(actionIndex);
                 if (context == null) {
@@ -2261,6 +2394,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     spinner.dismiss();
                     spinner = null;
                 }
+                if (quickMenuOverlay != null) {
+                    quickMenuOverlay.hideRestartingOverlay();
+                }
 
                 if (!displayedFailureDialog) {
                     displayedFailureDialog = true;
@@ -2410,10 +2546,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     spinner.dismiss();
                     spinner = null;
                 }
+                if (quickMenuOverlay != null) {
+                    quickMenuOverlay.hideRestartingOverlay();
+                }
 
                 connected = true;
                 connecting = false;
                 updatePipAutoEnter();
+                syncWindowsTouchKeyboard(prefConfig.windowsTouchKeyboard &&
+                        prefConfig.touchMode == PreferenceConfiguration.TouchMode.NATIVE_TOUCH);
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone

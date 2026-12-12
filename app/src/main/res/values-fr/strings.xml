@@ -134,6 +134,13 @@
     <string name="title_audio_config_list">Configuration son surround</string>
     <string name="summary_audio_config_list">Activer le son surround 5.1 ou 7.1 pour les systèmes home cinéma</string>
     <string name="category_input_settings">Paramètres d\'entrée</string>
+    <string name="title_touch_mode">Mode tactile</string>
+    <string name="summary_touch_mode">Choisissez comment les interactions tactiles sont gérées</string>
+    <string name="touch_mode_trackpad">Trackpad</string>
+    <string name="touch_mode_direct_mouse">Souris directe</string>
+    <string name="touch_mode_native_touch">Tactile natif</string>
+    <string name="title_checkbox_windows_touch_keyboard">Clavier visuel Windows en mode tactile</string>
+    <string name="summary_checkbox_windows_touch_keyboard">Active automatiquement le clavier tactile de Windows lors de la saisie en mode tactile natif</string>
     <string name="title_checkbox_touchscreen_trackpad">Utiliser l\'écran tactile comme trackpad</string>
     <string name="summary_checkbox_touchscreen_trackpad">Si activé, l\'écran tactile agit comme un trackpad. Si désactivé, l\'écran tactile contrôle directement le curseur de la souris.</string>
     <string name="title_checkbox_multi_controller">Détécter automatiquement la présence de manette</string>
