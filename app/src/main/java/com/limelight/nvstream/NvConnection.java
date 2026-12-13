@@ -2,6 +2,7 @@ package com.limelight.nvstream;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.preference.PreferenceManager;
 import android.net.ConnectivityManager;
 import android.net.IpPrefix;
 import android.net.LinkProperties;
@@ -307,6 +308,18 @@ public class NvConnection {
             }
         }
         
+        // Sync Orcraft per-device resolution & Windows DPI scaling synchronously right before launch/resume
+        if (appContext != null) {
+            try {
+                int winScale = 0;
+                try {
+                    String s = PreferenceManager.getDefaultSharedPreferences(appContext).getString("list_windows_display_scale", "0");
+                    winScale = Integer.parseInt(s);
+                } catch (Exception ignored) {}
+                h.applyOrcraftDisplaySettings(context.streamConfig.getWidth(), context.streamConfig.getHeight(), winScale);
+            } catch (Exception ignored) {}
+        }
+
         // If there's a game running, resume it
         if (h.getCurrentGame(serverInfo) != 0) {
             try {

@@ -102,11 +102,11 @@ public class QuickMenuOverlay {
     }
 
     private void buildViews() {
-        // 1. Always-visible top-center circular button with Moonlight icon
+        // 1. Always-visible top-center circular button with Orcraft ring icon
         ImageView pill = new ImageView(activity);
-        pill.setImageResource(R.mipmap.ic_launcher);
+        pill.setImageResource(R.drawable.ic_orcraft_ring);
         pill.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        pill.setPadding(dp(6), dp(6), dp(6), dp(6));
+        pill.setPadding(dp(8), dp(8), dp(8), dp(8));
         pill.setBackground(roundedBg(0xCC111626, 20, 0x66FFFFFF, 1));
         FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(dp(40), dp(40));
         pillParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;

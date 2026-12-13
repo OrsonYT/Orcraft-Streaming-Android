@@ -48,8 +48,11 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - **Connexion au PC** : animation de démarrage centrée sur fond sombre lors de la sélection d'un PC.
 
 ### 🖥️ Résolution & Mise à l'échelle Windows (DPI) automatiques par appareil
-- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres (`Par défaut`, `100%` à `300%`).
-- Dès l'ouverture du PC depuis l'appareil Android, applique automatiquement la résolution choisie (si supportée par l'écran) et le niveau de mise à l'échelle DPI sur Windows.
+- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres **et** dans le Menu Rapide (`Par défaut`, `100%` à `300%`).
+- Envoyé de façon synchrone avant le lancement du stream pour appliquer la résolution choisie (si supportée) et la mise à l'échelle DPI sur l'écran actif Windows, avec restauration automatique en quittant.
+
+### 🎨 Identité visuelle & Logo anneau Orcraft
+- Nouveau logo **anneau ambré Orcraft** intégré sur l'icône de l'application Android (adaptative et classique) et sur le bouton circulaire flottant du Menu Rapide.
 
 ---
 

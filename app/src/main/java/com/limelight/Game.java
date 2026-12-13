@@ -530,7 +530,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         try {
             touchKeyboardHttp = new NvHTTP(new ComputerDetails.AddressTuple(host, port),
                     httpsPort, uniqueId, serverCert, PlatformBinding.getCryptoProvider(this));
-            syncWindowsDisplaySettings();
         } catch (Exception ignored) {}
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator();
