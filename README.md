@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Sunshine`](https://github.com/OrsonYT/Sunshine) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
 | **Orcraft Streaming Desktop** | Windows, macOS, Linux | [`OrsonYT/moonlight-qt`](https://github.com/OrsonYT/moonlight-qt) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
-| **Orcraft Streaming Android** | Android | [`OrsonYT/moonlight-android`](https://github.com/OrsonYT/moonlight-android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
+| **Orcraft Streaming Android** *(ce dépôt)* | Android | [`OrsonYT/moonlight-android`](https://github.com/OrsonYT/moonlight-android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
 | **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/moonlight-ios`](https://github.com/OrsonYT/moonlight-ios) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
 
 ---
@@ -19,27 +19,31 @@
 
 Par rapport à Moonlight Android officiel, **Orcraft Streaming Android** ajoute :
 
-### 👆 Trois modes tactiles sélectionnables
-Disponibles dans les paramètres et directement en live depuis le menu rapide (avec migration automatique des anciens réglages) :
+### 👆 Trois modes tactiles sélectionnables (dont le vrai Tactile natif Windows)
+Disponibles dans les paramètres de l'application (avec migration automatique des anciens réglages) **et** modifiables en direct depuis la pilule en haut à droite du Menu Rapide :
 - **Trackpad** : conserve le fonctionnement trackpad classique.
-- **Souris directe** : simule un clic souris à l'endroit touché.
-- **Tactile natif** : envoie de véritables événements tactiles Windows via les API natives (`LiSendTouchEvent` + `libvirtualhid` côté hôte), avec prise en charge complète du **multitouch**, du **zoom (pincement)**, des **gestes** et des **indicateurs tactiles Windows**.
+- **Souris directe** : simule un clic souris exactement à l'endroit touché.
+- **Tactile natif Windows** : transmet de véritables interactions tactiles à Windows via ses API natives (`LiSendTouchEvent` + `libvirtualhid` côté hôte), avec prise en charge complète du **multitouch**, du **zoom (pincement)**, des **gestes tactiles** et des **indicateurs visuels tactiles Windows**.
 
-### ⌨️ Clavier tactile Windows 11 automatique (avec Orcraft Host)
-- Option dédiée dans les paramètres et dans le menu rapide (*Clavier visuel Windows en mode tactile*, activée par défaut).
-- En mode **Tactile natif**, demande automatiquement à **Orcraft Host** d'activer le clavier tactile Windows 11 à l'appui sur un champ texte, puis le désactive automatiquement dès que tu changes de mode, coupes l'option ou quittes le stream.
+### ⌨️ Clavier tactile Windows 11 automatique et instantané (avec Orcraft Host)
+- Option dédiée dans les paramètres et dans le Menu Rapide (*Clavier visuel Windows en mode tactile*, activée par défaut).
+- En mode **Tactile natif**, demande automatiquement à **Orcraft Host** (`/orcraft/touchkeyboard`) d'activer le clavier tactile Windows 11 à l'appui sur un champ texte (effet instantané grâce à la notification WNF côté hôte).
+- Se désactive et restaure automatiquement le réglage Windows dès que tu passes en Trackpad/Souris directe, désactives l'option, te déconnectes ou fermes Orcraft Host.
 
-### ⚡ Menu Rapide (Quick Menu) & Animations
-- **Bouton circulaire flottant** permanent en haut de l'écran (logo Moonlight) pour ouvrir le menu rapide.
-- **Sélecteur de mode tactile** (pilule en haut à droite) pour basculer instantanément entre *Trackpad*, *Souris directe* et *Tactile natif*.
-- **Statistiques live** en haut à gauche (FPS, latence, bande passante, statut).
+### ⚡ Menu Rapide (Quick Menu) & Statistiques live
+- **Bouton circulaire flottant** permanent en haut de l'écran avec le **logo Moonlight** pour ouvrir le menu rapide.
+- **Pilule de mode tactile** en haut à droite pour basculer instantanément entre *Trackpad*, *Souris directe* et *Tactile natif*.
+- **Statistiques en temps réel** en haut à gauche (statut de connexion, FPS, latence, bande passante).
 - **Barre d'actions rapide** avec icônes vectorielles dédiées :
-  - **Raccourcis Windows** (menu dédié : `Win`, `Alt+Tab`, `Ctrl+Alt+Suppr`, Gestionnaire des tâches, etc.)
-  - **Manette virtuelle** (affichage/masquage à la volée)
+  - **Raccourcis Windows** (menu complet : touche Windows, `Alt+Tab`, `Ctrl+Alt+Suppr`, Gestionnaire des tâches, etc.)
+  - **Contrôleur virtuel** (afficher/masquer la manette virtuelle à l'écran)
   - **Clavier** & **Réglages rapides** (bitrate, clavier tactile Windows)
-  - **Redémarrer le streaming** (avec capture floutée de la dernière image + animation de redémarrage)
-  - **Quitter le streaming** et **Éteindre le PC**
-- **Animation de connexion** centrée lors du lancement d'un stream.
+  - **Redémarrer le streaming**
+  - **Quitter le streaming** et **Éteindre le PC hôte**
+
+### 🔄 Animations fluides de démarrage et de redémarrage
+- **Redémarrage du streaming** : capture la dernière image du bureau (`PixelCopy`, sans le menu), l'affiche figée avec un **effet de flou** et une **icône animée** (*Redémarrage du streaming…*) puis relance proprement le stream.
+- **Connexion au PC** : animation de démarrage centrée sur fond sombre lors de la sélection d'un PC.
 
 ---
 
@@ -64,7 +68,7 @@ Un immense merci aux auteurs originaux et à tous les contributeurs open-source 
   - [Aaron Neyer](https://github.com/Aaronneyer)
   - [Andrew Hennessy](https://github.com/yetanothername)
   - Et l'ensemble de la communauté Moonlight.
-- **[LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) et ses [contributeurs](https://github.com/LizardByte/Sunshine/graphs/contributors)** pour le serveur hôte et le support tactile natif.
+- **[LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) et ses [contributeurs](https://github.com/LizardByte/Sunshine/graphs/contributors)** pour le serveur hôte et le support tactile natif Windows.
 
 ## 📄 Licence
 
