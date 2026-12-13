@@ -42,6 +42,8 @@ public class QuickMenuOverlay {
         void onToggleKeyboard();
         void onToggleVirtualController();
         boolean isVirtualControllerVisible();
+        void onSyncClipboardToHost();
+        void onSyncClipboardFromHost();
     }
 
     private final Activity activity;
@@ -218,17 +220,22 @@ public class QuickMenuOverlay {
         settingsPanel = buildSettingsPanel();
         overlayBackdrop.addView(settingsPanel);
 
-        // Bottom action bar (Shadow Mobile style)
+        // Bottom action bar (responsive HorizontalScrollView so it never clips on small phones)
+        android.widget.HorizontalScrollView barScroll = new android.widget.HorizontalScrollView(activity);
+        barScroll.setHorizontalScrollBarEnabled(false);
+        FrameLayout.LayoutParams scrollParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scrollParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        scrollParams.bottomMargin = dp(16);
+        scrollParams.leftMargin = dp(12);
+        scrollParams.rightMargin = dp(12);
+        barScroll.setLayoutParams(scrollParams);
+
         mainBarContainer = new LinearLayout(activity);
         mainBarContainer.setOrientation(LinearLayout.HORIZONTAL);
         mainBarContainer.setGravity(Gravity.CENTER);
-        mainBarContainer.setPadding(dp(12), dp(12), dp(12), dp(12));
+        mainBarContainer.setPadding(dp(10), dp(10), dp(10), dp(10));
         mainBarContainer.setBackground(roundedBg(0xEE111626, 16, 0x33FFFFFF, 1));
-        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        barParams.bottomMargin = dp(20);
-        mainBarContainer.setLayoutParams(barParams);
         mainBarContainer.setOnClickListener(v -> {}); // consume clicks
 
         mainBarContainer.addView(makeActionButton(R.drawable.ic_qm_home, "Home", v -> {
@@ -252,7 +259,8 @@ public class QuickMenuOverlay {
         virtualControllerLabel = (TextView) vcBtn.getChildAt(1);
         mainBarContainer.addView(vcBtn);
 
-        overlayBackdrop.addView(mainBarContainer);
+        barScroll.addView(mainBarContainer);
+        overlayBackdrop.addView(barScroll);
         rootContainer.addView(overlayBackdrop);
     }
 
@@ -309,6 +317,10 @@ public class QuickMenuOverlay {
                 { "Win + D", (short) 0x44, (byte) KeyboardPacket.MODIFIER_META },
                 { "Ctrl + Shift + Esc", (short) 0x1B, (byte) (KeyboardPacket.MODIFIER_CTRL | KeyboardPacket.MODIFIER_SHIFT) },
                 { "Win + Tab", (short) 0x09, (byte) KeyboardPacket.MODIFIER_META },
+                { "Win + L", (short) 0x4C, (byte) KeyboardPacket.MODIFIER_META },
+                { "Ctrl + C", (short) 0x43, (byte) KeyboardPacket.MODIFIER_CTRL },
+                { "Ctrl + V", (short) 0x56, (byte) KeyboardPacket.MODIFIER_CTRL },
+                { "Win + E", (short) 0x45, (byte) KeyboardPacket.MODIFIER_META },
                 { "Esc", (short) 0x1B, (byte) 0 },
         };
 
@@ -328,7 +340,7 @@ public class QuickMenuOverlay {
             btn.setTextColor(Color.WHITE);
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             btn.setGravity(Gravity.CENTER);
-            btn.setPadding(dp(12), dp(10), dp(12), dp(10));
+            btn.setPadding(dp(10), dp(9), dp(10), dp(9));
             btn.setBackground(roundedBg(0xFF1E2640, 8, 0x33FFFFFF, 1));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -344,6 +356,44 @@ public class QuickMenuOverlay {
             row.addView(btn);
         }
 
+        // Bidirectional Clipboard Sync row
+        LinearLayout clipRow = new LinearLayout(activity);
+        clipRow.setOrientation(LinearLayout.HORIZONTAL);
+        clipRow.setPadding(0, dp(8), 0, 0);
+
+        TextView sendClipBtn = new TextView(activity);
+        sendClipBtn.setText("Presse-papiers → PC");
+        sendClipBtn.setTextColor(Color.WHITE);
+        sendClipBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sendClipBtn.setGravity(Gravity.CENTER);
+        sendClipBtn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        sendClipBtn.setBackground(roundedBg(0xFF2B3556, 8, 0x55F59E0B, 1));
+        LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp1.setMargins(dp(4), dp(2), dp(4), dp(2));
+        sendClipBtn.setLayoutParams(clp1);
+        sendClipBtn.setOnClickListener(v -> {
+            callbacks.onSyncClipboardToHost();
+            hideMenu();
+        });
+        clipRow.addView(sendClipBtn);
+
+        TextView recvClipBtn = new TextView(activity);
+        recvClipBtn.setText("PC → Appareil");
+        recvClipBtn.setTextColor(Color.WHITE);
+        recvClipBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        recvClipBtn.setGravity(Gravity.CENTER);
+        recvClipBtn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        recvClipBtn.setBackground(roundedBg(0xFF2B3556, 8, 0x55F59E0B, 1));
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp2.setMargins(dp(4), dp(2), dp(4), dp(2));
+        recvClipBtn.setLayoutParams(clp2);
+        recvClipBtn.setOnClickListener(v -> {
+            callbacks.onSyncClipboardFromHost();
+            hideMenu();
+        });
+        clipRow.addView(recvClipBtn);
+        panel.addView(clipRow);
+
         return panel;
     }
 
@@ -353,8 +403,10 @@ public class QuickMenuOverlay {
         panel.setPadding(dp(18), dp(14), dp(18), dp(14));
         panel.setBackground(roundedBg(0xF5111626, 14, 0x44FFFFFF, 1));
         panel.setVisibility(View.GONE);
+        int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+        int panelW = Math.min(dp(340), (int) (screenW * 0.90f));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
+                panelW, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.CENTER;
         panel.setLayoutParams(params);
         panel.setOnClickListener(v -> {});

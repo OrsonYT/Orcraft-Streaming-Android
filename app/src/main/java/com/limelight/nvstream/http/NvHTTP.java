@@ -810,6 +810,21 @@ public class NvHTTP {
                 "width=" + width + "&height=" + height + "&scale=" + scalePercent);
     }
 
+    public String getOrcraftClipboard() throws IOException {
+        return openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "orcraft/clipboard");
+    }
+
+    public void setOrcraftClipboard(String text) throws IOException {
+        HttpUrl url = getCompleteUrl(getHttpsUrl(true), "orcraft/clipboard", null);
+        okhttp3.RequestBody body = okhttp3.RequestBody.create(
+                okhttp3.MediaType.parse("text/plain; charset=utf-8"),
+                text != null ? text : "");
+        okhttp3.Request request = new okhttp3.Request.Builder().url(url).post(body).build();
+        try (okhttp3.Response response = httpClientLongConnectNoReadTimeout.newCall(request).execute()) {
+            // Consumed
+        }
+    }
+
     public boolean quitApp() throws IOException, XmlPullParserException {
         String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "cancel");
         if (getXmlString(xmlStr, "cancel", true).equals("0")) {

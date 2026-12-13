@@ -36,8 +36,8 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - **Bouton circulaire flottant** permanent en haut de l'écran avec le **logo Moonlight** pour ouvrir le menu rapide.
 - **Pilule de mode tactile** en haut à droite pour basculer instantanément entre *Trackpad*, *Souris directe* et *Tactile natif*.
 - **Statistiques en temps réel** en haut à gauche (statut de connexion, FPS, latence, bande passante).
-- **Barre d'actions rapide** avec icônes vectorielles dédiées :
-  - **Raccourcis Windows** (menu complet : touche Windows, `Alt+Tab`, `Ctrl+Alt+Suppr`, Gestionnaire des tâches, etc.)
+- **Barre d'actions rapide responsive** avec icônes vectorielles dédiées (défilement horizontal sur petits écrans et panneaux adaptés à toutes les largeurs) :
+  - **Raccourcis Windows enrichis & Presse-papiers** (touche Windows, `Alt+Tab`, `Ctrl+Alt+Suppr`, `Win+L`, `Ctrl+C`, `Ctrl+V`, `Win+E`, Gestionnaire des tâches + boutons **Presse-papiers → PC** et **PC → Appareil**)
   - **Contrôleur virtuel** (afficher/masquer la manette virtuelle à l'écran)
   - **Clavier** & **Réglages rapides** (bitrate, clavier tactile Windows)
   - **Redémarrer le streaming**

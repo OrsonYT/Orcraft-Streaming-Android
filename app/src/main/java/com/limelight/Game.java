@@ -589,6 +589,38 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
 
             @Override
+            public void onSyncClipboardToHost() {
+                if (touchKeyboardHttp == null) return;
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return;
+                CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(Game.this);
+                final String text = cs != null ? cs.toString() : "";
+                new Thread(() -> {
+                    try {
+                        touchKeyboardHttp.setOrcraftClipboard(text);
+                        runOnUiThread(() -> Toast.makeText(Game.this, "Presse-papiers envoyé au PC", Toast.LENGTH_SHORT).show());
+                    } catch (Exception ignored) {}
+                }).start();
+            }
+
+            @Override
+            public void onSyncClipboardFromHost() {
+                if (touchKeyboardHttp == null) return;
+                new Thread(() -> {
+                    try {
+                        final String text = touchKeyboardHttp.getOrcraftClipboard();
+                        runOnUiThread(() -> {
+                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (cm != null && text != null) {
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("Orcraft", text));
+                                Toast.makeText(Game.this, "Presse-papiers récupéré du PC", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    } catch (Exception ignored) {}
+                }).start();
+            }
+
+            @Override
             public void onRestartStreaming() {
                 Runnable launchRestart = () -> {
                     Intent restartIntent = new Intent(getIntent());
