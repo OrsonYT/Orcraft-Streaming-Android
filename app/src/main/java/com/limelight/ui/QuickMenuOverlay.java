@@ -36,6 +36,7 @@ public class QuickMenuOverlay {
     public interface Callbacks {
         void onTouchModeChanged(PreferenceConfiguration.TouchMode newMode);
         void onWindowsTouchKeyboardChanged(boolean enabled);
+        void onWindowsDisplayScaleChanged(int scalePercent);
         void onRestartStreaming();
         void onQuitStreaming();
         void onToggleKeyboard();
@@ -419,6 +420,44 @@ public class QuickMenuOverlay {
         });
         kbRow.addView(kbSwitch);
         panel.addView(kbRow);
+
+        LinearLayout scaleRow = new LinearLayout(activity);
+        scaleRow.setOrientation(LinearLayout.HORIZONTAL);
+        scaleRow.setGravity(Gravity.CENTER_VERTICAL);
+        scaleRow.setPadding(0, dp(10), 0, 0);
+
+        TextView scaleLabel = new TextView(activity);
+        scaleLabel.setText("Échelle Windows");
+        scaleLabel.setTextColor(Color.WHITE);
+        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        scaleLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        scaleRow.addView(scaleLabel);
+
+        final int[] scaleValues = new int[]{0, 100, 125, 150, 175, 200, 225, 250, 300};
+        final String[] scaleLabels = new String[]{"Auto", "100%", "125%", "150%", "175%", "200%", "225%", "250%", "300%"};
+
+        TextView scaleBtn = new TextView(activity);
+        scaleBtn.setText(prefConfig.windowsDisplayScale >= 100 ? (prefConfig.windowsDisplayScale + "% ▾") : "Auto ▾");
+        scaleBtn.setTextColor(Color.WHITE);
+        scaleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        scaleBtn.setTypeface(null, Typeface.BOLD);
+        scaleBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        scaleBtn.setBackground(makeRoundedBg(0x33FFFFFF, dp(8), 0x44FFFFFF, dp(1)));
+        scaleBtn.setOnClickListener(v -> {
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle("Mise à l'échelle Windows")
+                    .setItems(scaleLabels, (dialog, which) -> {
+                        int chosen = scaleValues[which];
+                        prefConfig.windowsDisplayScale = chosen;
+                        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+                        prefs.edit().putString("list_windows_display_scale", String.valueOf(chosen)).apply();
+                        scaleBtn.setText(chosen >= 100 ? (chosen + "% ▾") : "Auto ▾");
+                        callbacks.onWindowsDisplayScaleChanged(chosen);
+                    })
+                    .show();
+        });
+        scaleRow.addView(scaleBtn);
+        panel.addView(scaleRow);
 
         return panel;
     }

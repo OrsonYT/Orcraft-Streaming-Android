@@ -585,6 +585,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
 
             @Override
+            public void onWindowsDisplayScaleChanged(int scalePercent) {
+                syncWindowsDisplaySettings();
+            }
+
+            @Override
             public void onRestartStreaming() {
                 Runnable launchRestart = () -> {
                     Intent restartIntent = new Intent(getIntent());
