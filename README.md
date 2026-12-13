@@ -1,6 +1,6 @@
 # Orcraft Streaming — Android
 
-**Client Android de streaming faible latence basé sur [Moonlight Android](https://github.com/moonlight-stream/moonlight-android), conçu pour fonctionner avec [Orcraft Host](https://github.com/OrsonYT/Sunshine).**
+**Client Android de streaming faible latence basé sur [Moonlight Android](https://github.com/moonlight-stream/moonlight-android), conçu pour fonctionner avec [Orcraft Host](https://github.com/OrsonYT/Orcraft-Host).**
 
 ---
 
@@ -8,10 +8,10 @@
 
 | Projet | Plateforme | Dépôt GitHub | Basé sur |
 | :--- | :--- | :--- | :--- |
-| **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Sunshine`](https://github.com/OrsonYT/Sunshine) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
-| **Orcraft Streaming Desktop** | Windows, macOS, Linux | [`OrsonYT/moonlight-qt`](https://github.com/OrsonYT/moonlight-qt) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
-| **Orcraft Streaming Android** *(ce dépôt)* | Android | [`OrsonYT/moonlight-android`](https://github.com/OrsonYT/moonlight-android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
-| **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/moonlight-ios`](https://github.com/OrsonYT/moonlight-ios) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
+| **Orcraft Host** | Serveur hôte (Windows) | [`OrsonYT/Orcraft-Host`](https://github.com/OrsonYT/Orcraft-Host) | [LizardByte / Sunshine](https://github.com/LizardByte/Sunshine) |
+| **Orcraft Streaming Desktop** | Windows, macOS, Linux | [`OrsonYT/Orcraft-Streaming-Desktop`](https://github.com/OrsonYT/Orcraft-Streaming-Desktop) | [Moonlight PC (`moonlight-qt`)](https://github.com/moonlight-stream/moonlight-qt) |
+| **Orcraft Streaming Android** *(ce dépôt)* | Android | [`OrsonYT/Orcraft-Streaming-Android`](https://github.com/OrsonYT/Orcraft-Streaming-Android) | [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) |
+| **Orcraft Streaming iOS** | iOS / iPadOS | [`OrsonYT/Orcraft-Streaming-iOS`](https://github.com/OrsonYT/Orcraft-Streaming-iOS) | [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios) |
 
 ---
 
@@ -52,7 +52,7 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 1. Installer **Android Studio** et l'**Android NDK**.
 2. Cloner le dépôt avec ses sous-modules :
    ```bash
-   git clone --recursive https://github.com/OrsonYT/moonlight-android.git
+   git clone --recursive https://github.com/OrsonYT/Orcraft-Streaming-Android.git
    ```
 3. Créer `local.properties` à la racine avec le chemin vers ton SDK/NDK, puis compiler l'APK via Android Studio ou Gradle (`./gradlew assembleDebug`).
 
