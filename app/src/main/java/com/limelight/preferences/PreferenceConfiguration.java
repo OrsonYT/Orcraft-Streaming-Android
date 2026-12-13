@@ -67,6 +67,7 @@ public class PreferenceConfiguration {
     private static final String LEGACY_TOUCHSCREEN_TRACKPAD_PREF_STRING = "checkbox_touchscreen_trackpad";
     private static final String TOUCH_MODE_PREF_STRING = "touch_mode";
     private static final String WINDOWS_TOUCH_KEYBOARD_PREF_STRING = "checkbox_windows_touch_keyboard";
+    private static final String WINDOWS_DISPLAY_SCALE_PREF_STRING = "list_windows_display_scale";
     private static final String LATENCY_TOAST_PREF_STRING = "checkbox_enable_post_stream_toast";
     private static final String FRAME_PACING_PREF_STRING = "frame_pacing";
     private static final String ABSOLUTE_MOUSE_MODE_PREF_STRING = "checkbox_absolute_mouse_mode";
@@ -157,6 +158,7 @@ public class PreferenceConfiguration {
     public int vibrateFallbackToDeviceStrength;
     public TouchMode touchMode;
     public boolean windowsTouchKeyboard;
+    public int windowsDisplayScale;
     public MoonBridge.AudioConfiguration audioConfiguration;
     public int framePacing;
     public boolean absoluteMouseMode;
@@ -629,6 +631,11 @@ public class PreferenceConfiguration {
         config.flipFaceButtons = prefs.getBoolean(FLIP_FACE_BUTTONS_PREF_STRING, DEFAULT_FLIP_FACE_BUTTONS);
         config.touchMode = getTouchModeValue(context);
         config.windowsTouchKeyboard = prefs.getBoolean(WINDOWS_TOUCH_KEYBOARD_PREF_STRING, DEFAULT_WINDOWS_TOUCH_KEYBOARD);
+        try {
+            config.windowsDisplayScale = Integer.parseInt(prefs.getString(WINDOWS_DISPLAY_SCALE_PREF_STRING, "0"));
+        } catch (NumberFormatException e) {
+            config.windowsDisplayScale = 0;
+        }
         config.enableLatencyToast = prefs.getBoolean(LATENCY_TOAST_PREF_STRING, DEFAULT_LATENCY_TOAST);
         config.absoluteMouseMode = prefs.getBoolean(ABSOLUTE_MOUSE_MODE_PREF_STRING, DEFAULT_ABSOLUTE_MOUSE_MODE);
         config.enableAudioFx = prefs.getBoolean(ENABLE_AUDIO_FX_PREF_STRING, DEFAULT_ENABLE_AUDIO_FX);

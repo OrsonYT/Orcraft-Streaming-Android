@@ -138,6 +138,22 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }).start();
     }
 
+    private void syncWindowsDisplaySettings() {
+        if (touchKeyboardHttp == null || prefConfig == null) {
+            return;
+        }
+        final int w = prefConfig.width;
+        final int h = prefConfig.height;
+        final int scale = prefConfig.windowsDisplayScale;
+        new Thread(() -> {
+            try {
+                touchKeyboardHttp.applyOrcraftDisplaySettings(w, h, scale);
+            } catch (Exception ignored) {
+                // Ignore if host does not support this endpoint
+            }
+        }).start();
+    }
+
     private PreferenceConfiguration prefConfig;
     private SharedPreferences tombstonePrefs;
 
@@ -514,6 +530,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         try {
             touchKeyboardHttp = new NvHTTP(new ComputerDetails.AddressTuple(host, port),
                     httpsPort, uniqueId, serverCert, PlatformBinding.getCryptoProvider(this));
+            syncWindowsDisplaySettings();
         } catch (Exception ignored) {}
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator();

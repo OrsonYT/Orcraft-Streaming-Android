@@ -805,6 +805,11 @@ public class NvHTTP {
         openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "orcraft/touchkeyboard", "enabled=" + (enabled ? "1" : "0"));
     }
 
+    public void applyOrcraftDisplaySettings(int width, int height, int scalePercent) throws IOException {
+        openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "orcraft/display",
+                "width=" + width + "&height=" + height + "&scale=" + scalePercent);
+    }
+
     public boolean quitApp() throws IOException, XmlPullParserException {
         String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "cancel");
         if (getXmlString(xmlStr, "cancel", true).equals("0")) {

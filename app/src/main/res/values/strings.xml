@@ -202,6 +202,9 @@
     <string name="touch_mode_native_touch">Native touch</string>
     <string name="title_checkbox_windows_touch_keyboard">Windows touch keyboard in touch mode</string>
     <string name="summary_checkbox_windows_touch_keyboard">Automatically show the Windows on-screen touch keyboard when tapping text fields in native touch mode</string>
+    <string name="title_windows_display_scale">Windows display scaling (Orcraft Host)</string>
+    <string name="summary_windows_display_scale">Automatically set Windows DPI scaling when connecting from this device</string>
+    <string name="windows_display_scale_default">Default (Do not change)</string>
     <string name="title_checkbox_touchscreen_trackpad">Use the touchscreen as a trackpad</string>
     <string name="summary_checkbox_touchscreen_trackpad">If enabled, the touchscreen acts like a trackpad. If disabled, the touchscreen directly controls the mouse cursor.</string>
     <string name="title_checkbox_absolute_mouse_mode">Remote desktop mouse mode</string>

@@ -45,6 +45,10 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - **Redémarrage du streaming** : capture la dernière image du bureau (`PixelCopy`, sans le menu), l'affiche figée avec un **effet de flou** et une **icône animée** (*Redémarrage du streaming…*) puis relance proprement le stream.
 - **Connexion au PC** : animation de démarrage centrée sur fond sombre lors de la sélection d'un PC.
 
+### 🖥️ Résolution & Mise à l'échelle Windows (DPI) automatiques par appareil
+- Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres (`Par défaut`, `100%` à `300%`).
+- Dès l'ouverture du PC depuis l'appareil Android, applique automatiquement la résolution choisie (si supportée par l'écran) et le niveau de mise à l'échelle DPI sur Windows.
+
 ---
 
 ## 🛠️ Compilation

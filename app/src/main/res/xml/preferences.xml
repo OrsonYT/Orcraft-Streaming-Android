@@ -12,6 +12,13 @@
             android:entryValues="@array/resolution_values"
             android:defaultValue="1280x720" />
         <ListPreference
+            android:key="list_windows_display_scale"
+            android:title="@string/title_windows_display_scale"
+            android:summary="@string/summary_windows_display_scale"
+            android:entries="@array/windows_display_scale_names"
+            android:entryValues="@array/windows_display_scale_values"
+            android:defaultValue="0" />
+        <ListPreference
             android:key="list_fps"
             android:title="@string/title_fps_list"
             android:summary="@string/summary_fps_list"

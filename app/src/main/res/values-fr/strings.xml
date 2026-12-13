@@ -141,6 +141,9 @@
     <string name="touch_mode_native_touch">Tactile natif</string>
     <string name="title_checkbox_windows_touch_keyboard">Clavier visuel Windows en mode tactile</string>
     <string name="summary_checkbox_windows_touch_keyboard">Active automatiquement le clavier tactile de Windows lors de la saisie en mode tactile natif</string>
+    <string name="title_windows_display_scale">Mise à l\'échelle Windows (Orcraft Host)</string>
+    <string name="summary_windows_display_scale">Applique automatiquement la mise à l\'échelle DPI sur Windows à la connexion depuis cet appareil</string>
+    <string name="windows_display_scale_default">Par défaut (Ne pas modifier)</string>
     <string name="title_checkbox_touchscreen_trackpad">Utiliser l\'écran tactile comme trackpad</string>
     <string name="summary_checkbox_touchscreen_trackpad">Si activé, l\'écran tactile agit comme un trackpad. Si désactivé, l\'écran tactile contrôle directement le curseur de la souris.</string>
     <string name="title_checkbox_multi_controller">Détécter automatiquement la présence de manette</string>
