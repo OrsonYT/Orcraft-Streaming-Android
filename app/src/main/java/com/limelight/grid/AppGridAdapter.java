@@ -1,8 +1,12 @@
 package com.limelight.grid;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Outline;
+import android.os.Build;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -16,6 +20,7 @@ import com.limelight.grid.assets.MemoryAssetLoader;
 import com.limelight.grid.assets.NetworkAssetLoader;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.utils.OrcraftPcCardPrefs;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,6 +41,8 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
 
     private CachedAppAssetLoader loader;
     private Set<Integer> hiddenAppIds = new HashSet<>();
+    private Set<Integer> pinnedAppIds = new HashSet<>();
+    private String searchFilter = "";
     private ArrayList<AppView.AppObject> allApps = new ArrayList<>();
 
     public AppGridAdapter(Context context, PreferenceConfiguration prefs, ComputerDetails computer, String uniqueId, boolean showHiddenApps) {
@@ -44,8 +51,38 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         this.computer = computer;
         this.uniqueId = uniqueId;
         this.showHiddenApps = showHiddenApps;
+        this.pinnedAppIds = OrcraftPcCardPrefs.getPinnedAppIds(context, computer.uuid);
 
         updateLayoutWithPreferences(context, prefs);
+    }
+
+    public void setSearchFilter(String filter) {
+        this.searchFilter = filter != null ? filter.trim().toLowerCase() : "";
+        rebuildVisibleList();
+    }
+
+    public void setAppPinned(int appId, boolean pinned) {
+        OrcraftPcCardPrefs.setAppPinned(context, computer.uuid, appId, pinned);
+        this.pinnedAppIds = OrcraftPcCardPrefs.getPinnedAppIds(context, computer.uuid);
+        rebuildVisibleList();
+    }
+
+    public boolean isAppPinned(int appId) {
+        return pinnedAppIds.contains(appId);
+    }
+
+    private void rebuildVisibleList() {
+        itemList.clear();
+        for (AppView.AppObject app : allApps) {
+            if (!app.isHidden || showHiddenApps) {
+                if (searchFilter.isEmpty() ||
+                        app.app.getAppName().toLowerCase().contains(searchFilter)) {
+                    itemList.add(app);
+                }
+            }
+        }
+        sortList(itemList);
+        notifyDataSetChanged();
     }
 
     public void updateHiddenApps(Set<Integer> newHiddenAppIds, boolean hideImmediately) {
@@ -121,10 +158,15 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         loader.freeCacheMemory();
     }
 
-    private static void sortList(List<AppView.AppObject> list) {
+    private void sortList(List<AppView.AppObject> list) {
         Collections.sort(list, new Comparator<AppView.AppObject>() {
             @Override
             public int compare(AppView.AppObject lhs, AppView.AppObject rhs) {
+                boolean lPin = pinnedAppIds.contains(lhs.app.getAppId());
+                boolean rPin = pinnedAppIds.contains(rhs.app.getAppId());
+                if (lPin != rPin) {
+                    return lPin ? -1 : 1;
+                }
                 return lhs.app.getAppName().toLowerCase().compareTo(rhs.app.getAppName().toLowerCase());
             }
         });
@@ -138,8 +180,9 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         allApps.add(app);
         sortList(allApps);
 
-        // Add the app to the adapter data if it's not hidden
-        if (showHiddenApps || !app.isHidden) {
+        // Add the app to the adapter data if it's not hidden and matches search
+        if ((showHiddenApps || !app.isHidden) &&
+                (searchFilter.isEmpty() || app.app.getAppName().toLowerCase().contains(searchFilter))) {
             // Queue a request to fetch this bitmap into cache
             loader.queueCacheLoad(app.app);
 
@@ -162,8 +205,63 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
 
     @Override
     public void populateView(View parentView, ImageView imgView, ProgressBar prgView, TextView txtView, ImageView overlayView, AppView.AppObject obj) {
-        // Let the cached asset loader handle it
-        loader.populateImageView(obj.app, imgView, txtView);
+        View cardContainer = parentView.findViewById(R.id.app_card_container);
+        if (cardContainer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (cardContainer.getTag() == null) {
+                final float radiusPx = 14f * context.getResources().getDisplayMetrics().density;
+                cardContainer.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+                    }
+                });
+                cardContainer.setClipToOutline(true);
+                cardContainer.setTag(Boolean.TRUE);
+            }
+        }
+
+        boolean isDesktop = OrcraftPcCardPrefs.isDesktopAppName(obj.app.getAppName());
+        if (isDesktop && cardContainer != null) {
+            // Use the PC's custom or preset wallpaper for the Desktop card
+            String wpValue = OrcraftPcCardPrefs.getWallpaper(context, computer.uuid);
+            Bitmap customBmp = OrcraftPcCardPrefs.loadCustomWallpaperBitmap(context, computer.uuid, wpValue);
+            if (customBmp != null) {
+                imgView.setImageBitmap(customBmp);
+            } else {
+                imgView.setImageResource(OrcraftPcCardPrefs.getPresetDrawableRes(wpValue));
+            }
+            txtView.setText(obj.app.getAppName());
+            txtView.setVisibility(View.VISIBLE);
+        } else {
+            // Let the cached asset loader handle regular box art
+            loader.populateImageView(obj.app, imgView, txtView);
+            if (cardContainer != null) {
+                txtView.setText(obj.app.getAppName());
+                txtView.setVisibility(View.VISIBLE);
+            }
+        }
+
+        // Top-left badge ("En cours" in green or "Bureau Windows")
+        TextView badgeView = parentView.findViewById(R.id.app_card_badge);
+        if (badgeView != null) {
+            if (obj.isRunning) {
+                badgeView.setText("● En cours");
+                badgeView.setBackgroundResource(R.drawable.orcraft_app_running_badge_bg);
+                badgeView.setVisibility(View.VISIBLE);
+            } else if (isDesktop) {
+                badgeView.setText("Bureau Windows");
+                badgeView.setBackgroundResource(R.drawable.orcraft_pc_badge_bg);
+                badgeView.setVisibility(View.VISIBLE);
+            } else {
+                badgeView.setVisibility(View.GONE);
+            }
+        }
+
+        // Top-right favorite star badge
+        TextView starView = parentView.findViewById(R.id.app_card_star);
+        if (starView != null) {
+            starView.setVisibility(pinnedAppIds.contains(obj.app.getAppId()) ? View.VISIBLE : View.GONE);
+        }
 
         if (obj.isRunning) {
             // Show the play button overlay

@@ -55,6 +55,7 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - **Cartes PC 16:10 inspirées de Windows App** : fond d'écran arrondi, dégradé sombre, badge de statut en haut à gauche et **barre lumineuse verte** en dessous lorsque le PC est connecté.
 - **Fonds d'écran & nom personnalisables** : 6 fonds d'écran intégrés + **import d'image personnalisée** et **renommage du PC** via appui long sur une carte.
 - **Spécifications matérielles automatiques** (CPU / GPU dédié) reçues directement depuis **Orcraft Host** (`<OrcraftSpecs>`).
+- **Menu Applications modernisé** : cartes arrondies, bandeau d'en-tête avec nom/specs du PC et **barre de recherche**, **carte « Desktop » avec le fond d'écran du PC** (*Bureau Windows*), badge vert **En cours**, et **épinglage en favoris (★)** par appui long.
 - **Logo anneau Orcraft** : intégré sur l'icône de l'application Android (adaptative et classique) et sur le bouton circulaire flottant du Menu Rapide.
 
 ---

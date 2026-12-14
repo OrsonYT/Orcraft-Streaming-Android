@@ -8,8 +8,8 @@
 
     <FrameLayout
         android:id="@+id/pc_card_container"
-        android:layout_width="268dp"
-        android:layout_height="168dp"
+        android:layout_width="310dp"
+        android:layout_height="192dp"
         android:background="#16181F"
         android:elevation="4dp">
 
@@ -99,8 +99,8 @@
 
     <View
         android:id="@+id/pc_status_bar"
-        android:layout_width="46dp"
+        android:layout_width="54dp"
         android:layout_height="4dp"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/orcraft_pc_status_offline" />
 </LinearLayout>
