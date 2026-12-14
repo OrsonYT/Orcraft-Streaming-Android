@@ -386,6 +386,9 @@ public class NvHTTP {
         // The MJOLNIR codename was used by GFE but never by any third-party server
         details.nvidiaServer = getXmlString(serverInfo, "state", true).contains("MJOLNIR");
 
+        // Orcraft Host hardware specs (CPU / Dedicated GPU)
+        details.hardwareSpecs = getXmlString(serverInfo, "OrcraftSpecs", false);
+
         // We could reach it so it's online
         details.state = ComputerDetails.State.ONLINE;
 

@@ -51,8 +51,11 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - Nouveau réglage **Mise à l'échelle Windows (Orcraft Host)** dans les paramètres **et** dans le Menu Rapide (`Par défaut`, `100%` à `300%`).
 - Envoyé de façon synchrone avant le lancement du stream pour appliquer la résolution choisie (si supportée) et la mise à l'échelle DPI sur l'écran actif Windows, avec restauration automatique en quittant.
 
-### 🎨 Identité visuelle & Logo anneau Orcraft
-- Nouveau logo **anneau ambré Orcraft** intégré sur l'icône de l'application Android (adaptative et classique) et sur le bouton circulaire flottant du Menu Rapide.
+### 🎨 Cartes PC modernes, Fonds d'écran & Spécifications matérielles
+- **Cartes PC 16:10 inspirées de Windows App** : fond d'écran arrondi, dégradé sombre, badge de statut en haut à gauche et **barre lumineuse verte** en dessous lorsque le PC est connecté.
+- **Fonds d'écran & nom personnalisables** : 6 fonds d'écran intégrés + **import d'image personnalisée** et **renommage du PC** via appui long sur une carte.
+- **Spécifications matérielles automatiques** (CPU / GPU dédié) reçues directement depuis **Orcraft Host** (`<OrcraftSpecs>`).
+- **Logo anneau Orcraft** : intégré sur l'icône de l'application Android (adaptative et classique) et sur le bouton circulaire flottant du Menu Rapide.
 
 ---
 

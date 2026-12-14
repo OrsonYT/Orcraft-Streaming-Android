@@ -24,33 +24,46 @@ import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
+import com.limelight.utils.OrcraftPcCardPrefs;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.UiHelper;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.app.Service;
 import android.content.ComponentName;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.net.Uri;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
+import android.text.InputType;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.View.OnClickListener;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
+import android.widget.EditText;
+import android.widget.GridLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import android.widget.ScrollView;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
@@ -119,6 +132,10 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
     private final static int FULL_APP_LIST_ID = 9;
     private final static int TEST_NETWORK_ID = 10;
     private final static int GAMESTREAM_EOL_ID = 11;
+    private final static int RENAME_PC_ID = 12;
+    private final static int WALLPAPER_PC_ID = 13;
+    private final static int PICK_WALLPAPER_REQUEST = 9421;
+    private String pendingWallpaperComputerUuid;
 
     private void initializeViews() {
         setContentView(R.layout.activity_pc_view);
@@ -379,9 +396,11 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
             menu.add(Menu.NONE, FULL_APP_LIST_ID, 4, getResources().getString(R.string.pcview_menu_app_list));
         }
 
-        menu.add(Menu.NONE, TEST_NETWORK_ID, 5, getResources().getString(R.string.pcview_menu_test_network));
-        menu.add(Menu.NONE, DELETE_ID, 6, getResources().getString(R.string.pcview_menu_delete_pc));
-        menu.add(Menu.NONE, VIEW_DETAILS_ID, 7,  getResources().getString(R.string.pcview_menu_details));
+        menu.add(Menu.NONE, RENAME_PC_ID, 5, "Renommer le PC");
+        menu.add(Menu.NONE, WALLPAPER_PC_ID, 6, "Personnaliser le fond d'écran");
+        menu.add(Menu.NONE, TEST_NETWORK_ID, 7, getResources().getString(R.string.pcview_menu_test_network));
+        menu.add(Menu.NONE, DELETE_ID, 8, getResources().getString(R.string.pcview_menu_delete_pc));
+        menu.add(Menu.NONE, VIEW_DETAILS_ID, 9,  getResources().getString(R.string.pcview_menu_details));
     }
 
     @Override
@@ -675,8 +694,136 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
                 HelpLauncher.launchGameStreamEolFaq(PcView.this);
                 return true;
 
+            case RENAME_PC_ID:
+                showRenameComputerDialog(computer.details);
+                return true;
+
+            case WALLPAPER_PC_ID:
+                showWallpaperPickerDialog(computer.details);
+                return true;
+
             default:
                 return super.onContextItemSelected(item);
+        }
+    }
+
+    private void showRenameComputerDialog(final ComputerDetails details) {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setText(OrcraftPcCardPrefs.getDisplayName(this, details));
+        input.setSelection(input.getText().length());
+
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Renommer le PC")
+                .setView(container)
+                .setPositiveButton("Enregistrer", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        OrcraftPcCardPrefs.setCustomName(PcView.this, details.uuid, input.getText().toString());
+                        pcGridAdapter.notifyDataSetChanged();
+                    }
+                })
+                .setNeutralButton("Réinitialiser", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        OrcraftPcCardPrefs.setCustomName(PcView.this, details.uuid, null);
+                        pcGridAdapter.notifyDataSetChanged();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showWallpaperPickerDialog(final ComputerDetails details) {
+        final float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(14 * density);
+        int gap = Math.round(8 * density);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(2);
+        grid.setPadding(pad, pad, pad, pad);
+
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+        String currentWp = OrcraftPcCardPrefs.getWallpaper(this, details.uuid);
+
+        for (int i = 0; i < OrcraftPcCardPrefs.PRESET_DRAWABLES.length; i++) {
+            final int presetIdx = i + 1;
+            ImageView thumb = new ImageView(this);
+            thumb.setImageResource(OrcraftPcCardPrefs.PRESET_DRAWABLES[i]);
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                final float radius = 10f * density;
+                thumb.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                    }
+                });
+                thumb.setClipToOutline(true);
+            }
+            if (("preset:" + presetIdx).equals(currentWp)) {
+                thumb.setPadding(Math.round(3 * density), Math.round(3 * density), Math.round(3 * density), Math.round(3 * density));
+                thumb.setBackgroundColor(Color.parseColor("#22C55E"));
+            }
+
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = Math.round(135 * density);
+            lp.height = Math.round(84 * density);
+            lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2);
+            thumb.setLayoutParams(lp);
+            thumb.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    OrcraftPcCardPrefs.setPresetWallpaper(PcView.this, details.uuid, presetIdx);
+                    pcGridAdapter.notifyDataSetChanged();
+                    if (dialogHolder[0] != null) {
+                        dialogHolder[0].dismiss();
+                    }
+                }
+            });
+            grid.addView(thumb);
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(grid);
+
+        dialogHolder[0] = new AlertDialog.Builder(this)
+                .setTitle("Fond d'écran du PC")
+                .setView(scroll)
+                .setNeutralButton("Importer une image...", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        pendingWallpaperComputerUuid = details.uuid;
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("image/*");
+                        startActivityForResult(intent, PICK_WALLPAPER_REQUEST);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_WALLPAPER_REQUEST && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri != null && pendingWallpaperComputerUuid != null) {
+                boolean ok = OrcraftPcCardPrefs.saveCustomWallpaperFromUri(this, pendingWallpaperComputerUuid, uri);
+                if (ok) {
+                    pcGridAdapter.notifyDataSetChanged();
+                } else {
+                    Toast.makeText(this, "Impossible d'importer l'image", Toast.LENGTH_SHORT).show();
+                }
+            }
+            pendingWallpaperComputerUuid = null;
         }
     }
     
@@ -690,6 +837,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
                 .edit()
                 .remove(details.uuid)
                 .apply();
+        OrcraftPcCardPrefs.clearForComputer(this, details.uuid);
 
         for (int i = 0; i < pcGridAdapter.getCount(); i++) {
             ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(i);
