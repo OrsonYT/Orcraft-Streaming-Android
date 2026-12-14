@@ -617,7 +617,7 @@ public class QuickMenuOverlay {
         scaleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         scaleBtn.setTypeface(null, Typeface.BOLD);
         scaleBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
-        scaleBtn.setBackground(makeRoundedBg(0x33FFFFFF, dp(8), 0x44FFFFFF, dp(1)));
+        scaleBtn.setBackground(roundedBg(0x33FFFFFF, 8, 0x44FFFFFF, 1));
         scaleBtn.setOnClickListener(v -> {
             new android.app.AlertDialog.Builder(activity)
                     .setTitle("Mise à l'échelle Windows")
