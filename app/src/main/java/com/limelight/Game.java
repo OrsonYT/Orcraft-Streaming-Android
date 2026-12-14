@@ -589,6 +589,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
 
             @Override
+            public void onLiveBitrateChanged(final int bitrateKbps) {
+                if (touchKeyboardHttp == null || bitrateKbps < 500) return;
+                new Thread(() -> {
+                    try {
+                        touchKeyboardHttp.applyOrcraftLiveBitrate(bitrateKbps);
+                    } catch (Exception ignored) {}
+                }).start();
+            }
+
+            @Override
             public void onSyncClipboardToHost() {
                 if (touchKeyboardHttp == null) return;
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -2570,16 +2580,23 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 }
 
                 if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
-                    if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
+                    if (quickMenuOverlay != null) {
+                        quickMenuOverlay.setPoorConnection(true);
+                        requestedNotificationOverlayVisibility = View.GONE;
+                    } else {
+                        if (prefConfig.bitrate > 5000) {
+                            notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
+                        }
+                        else {
+                            notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
+                        }
+                        requestedNotificationOverlayVisibility = View.VISIBLE;
                     }
-                    else {
-                        notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
-                    }
-
-                    requestedNotificationOverlayVisibility = View.VISIBLE;
                 }
                 else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY) {
+                    if (quickMenuOverlay != null) {
+                        quickMenuOverlay.setPoorConnection(false);
+                    }
                     requestedNotificationOverlayVisibility = View.GONE;
                 }
 

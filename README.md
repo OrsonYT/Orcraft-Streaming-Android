@@ -39,7 +39,8 @@ Disponibles dans les paramètres de l'application (avec migration automatique de
 - **Barre d'actions rapide responsive** avec icônes vectorielles dédiées (défilement horizontal sur petits écrans et panneaux adaptés à toutes les largeurs) :
   - **Raccourcis Windows enrichis & Presse-papiers** (touche Windows, `Alt+Tab`, `Ctrl+Alt+Suppr`, `Win+L`, `Ctrl+C`, `Ctrl+V`, `Win+E`, Gestionnaire des tâches + boutons **Presse-papiers → PC** et **PC → Appareil**)
   - **Contrôleur virtuel** (afficher/masquer la manette virtuelle à l'écran)
-  - **Clavier** & **Réglages rapides** (bitrate, clavier tactile Windows)
+  - **Clavier** & **Réglages rapides** (bitrate **en direct sans redémarrer**, **Bitrate adaptatif** automatique selon le réseau, clavier tactile Windows)
+  - **Bulle réseau style Dynamic Island** en haut de l'écran (icône performance rouge + *Mauvaise connexion*) remplaçant l'ancien avertissement en bas d'écran.
   - **Redémarrer le streaming**
   - **Quitter le streaming** et **Éteindre le PC hôte**
 

@@ -37,6 +37,7 @@ public class QuickMenuOverlay {
         void onTouchModeChanged(PreferenceConfiguration.TouchMode newMode);
         void onWindowsTouchKeyboardChanged(boolean enabled);
         void onWindowsDisplayScaleChanged(int scalePercent);
+        void onLiveBitrateChanged(int bitrateKbps);
         void onRestartStreaming();
         void onQuitStreaming();
         void onToggleKeyboard();
@@ -53,6 +54,7 @@ public class QuickMenuOverlay {
     private final Callbacks callbacks;
 
     private View topPill;
+    private LinearLayout poorConnectionIsland;
     private FrameLayout overlayBackdrop;
     private LinearLayout mainBarContainer;
     private LinearLayout shortcutsPanel;
@@ -61,7 +63,30 @@ public class QuickMenuOverlay {
     private TextView virtualControllerLabel;
     private TextView statsStatusView;
     private TextView statsBodyView;
+    private TextView bitrateHintView;
+    private boolean isPoorConnection = false;
+    private boolean adaptiveBitrateEnabled = false;
+    private int liveBitrateKbps = 20000;
+    private int pendingLiveBitrateKbps = 0;
+    private int adaptiveGoodTicks = 0;
+    private int adaptiveCooldownTicks = 0;
+    private long baselineRttMs = 0;
     private final Handler statsHandler = new Handler(Looper.getMainLooper());
+    private final Runnable bitrateDebounceRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (pendingLiveBitrateKbps >= 500) {
+                callbacks.onLiveBitrateChanged(pendingLiveBitrateKbps);
+            }
+        }
+    };
+    private final Runnable adaptiveTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            runAdaptiveBitrateTick();
+            statsHandler.postDelayed(this, 1000);
+        }
+    };
     private final Runnable statsUpdater = new Runnable() {
         @Override
         public void run() {
@@ -117,6 +142,66 @@ public class QuickMenuOverlay {
         pill.setOnClickListener(v -> showMenu());
         topPill = pill;
         rootContainer.addView(topPill);
+
+        // 1b. Dynamic Island poor-connection pill at top-center
+        poorConnectionIsland = new LinearLayout(activity);
+        poorConnectionIsland.setOrientation(LinearLayout.HORIZONTAL);
+        poorConnectionIsland.setGravity(Gravity.CENTER_VERTICAL);
+        poorConnectionIsland.setPadding(dp(14), dp(8), dp(14), dp(8));
+        poorConnectionIsland.setBackground(roundedBg(0xF5050608, 20, 0x88EF4444, 1));
+        poorConnectionIsland.setElevation(dp(8));
+        poorConnectionIsland.setVisibility(View.GONE);
+        poorConnectionIsland.setOnClickListener(v -> showMenu());
+
+        View perfGaugeView = new View(activity) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override
+            protected void onDraw(android.graphics.Canvas canvas) {
+                float w = getWidth();
+                float h = getHeight();
+                p.setColor(0xFFEF4444);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(2));
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                android.graphics.RectF oval = new android.graphics.RectF(dp(2), dp(3), w - dp(2), h - dp(1));
+                canvas.drawArc(oval, 150, 240, false, p);
+                canvas.drawLine(w * 0.5f, h * 0.62f, w * 0.74f, h * 0.36f, p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                canvas.drawCircle(w * 0.5f, h * 0.62f, dp(2), p);
+            }
+        };
+        LinearLayout.LayoutParams gaugeLp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        gaugeLp.rightMargin = dp(8);
+        perfGaugeView.setLayoutParams(gaugeLp);
+        poorConnectionIsland.addView(perfGaugeView);
+
+        TextView poorText = new TextView(activity);
+        poorText.setText("Mauvaise connexion");
+        poorText.setTextColor(Color.WHITE);
+        poorText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        poorText.setTypeface(Typeface.DEFAULT_BOLD);
+        poorConnectionIsland.addView(poorText);
+
+        View redDot = new View(activity);
+        redDot.setBackground(roundedBg(0xFFEF4444, 4, 0, 0));
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(7), dp(7));
+        dotLp.leftMargin = dp(8);
+        redDot.setLayoutParams(dotLp);
+        poorConnectionIsland.addView(redDot);
+
+        FrameLayout.LayoutParams islandParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        islandParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        islandParams.topMargin = dp(54);
+        poorConnectionIsland.setLayoutParams(islandParams);
+        rootContainer.addView(poorConnectionIsland);
+
+        SharedPreferences initPrefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        adaptiveBitrateEnabled = initPrefs.getBoolean("orcraft_adaptive_bitrate", false);
+        liveBitrateKbps = prefConfig.bitrate;
+        if (adaptiveBitrateEnabled) {
+            statsHandler.postDelayed(adaptiveTickRunnable, 2000);
+        }
 
         // 2. Full-screen translucent overlay (hidden initially)
         overlayBackdrop = new FrameLayout(activity);
@@ -435,8 +520,13 @@ public class QuickMenuOverlay {
                 bitrateVal.setText(String.format("%.1f Mbps", kbps / 1000.0f));
                 if (fromUser) {
                     prefConfig.bitrate = kbps;
+                    liveBitrateKbps = kbps;
                     SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
                     prefs.edit().putInt("seekbar_bitrate_kbps", kbps).apply();
+                    pendingLiveBitrateKbps = kbps;
+                    statsHandler.removeCallbacks(bitrateDebounceRunnable);
+                    statsHandler.postDelayed(bitrateDebounceRunnable, 150);
+                    updateBitrateHintText();
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -444,12 +534,45 @@ public class QuickMenuOverlay {
         });
         panel.addView(seekBar);
 
-        TextView hint = new TextView(activity);
-        hint.setText("Redémarrez le streaming pour appliquer le nouveau bitrate.");
-        hint.setTextColor(0xFF94A3B8);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        hint.setPadding(0, dp(6), 0, dp(12));
-        panel.addView(hint);
+        bitrateHintView = new TextView(activity);
+        bitrateHintView.setText("Appliqué en direct sans redémarrer le stream.");
+        bitrateHintView.setTextColor(0xFF94A3B8);
+        bitrateHintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        bitrateHintView.setPadding(0, dp(6), 0, dp(10));
+        panel.addView(bitrateHintView);
+
+        LinearLayout adaptiveRow = new LinearLayout(activity);
+        adaptiveRow.setOrientation(LinearLayout.HORIZONTAL);
+        adaptiveRow.setGravity(Gravity.CENTER_VERTICAL);
+        adaptiveRow.setPadding(0, 0, 0, dp(10));
+
+        TextView adaptiveLabel = new TextView(activity);
+        adaptiveLabel.setText("Bitrate adaptatif (auto réseau)");
+        adaptiveLabel.setTextColor(Color.WHITE);
+        adaptiveLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        adaptiveLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        adaptiveRow.addView(adaptiveLabel);
+
+        Switch adaptiveSwitch = new Switch(activity);
+        adaptiveSwitch.setChecked(adaptiveBitrateEnabled);
+        adaptiveSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            adaptiveBitrateEnabled = isChecked;
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+            prefs.edit().putBoolean("orcraft_adaptive_bitrate", isChecked).apply();
+            adaptiveGoodTicks = 0;
+            adaptiveCooldownTicks = 0;
+            statsHandler.removeCallbacks(adaptiveTickRunnable);
+            if (isChecked) {
+                liveBitrateKbps = prefConfig.bitrate;
+                statsHandler.postDelayed(adaptiveTickRunnable, 1500);
+            } else {
+                liveBitrateKbps = prefConfig.bitrate;
+                callbacks.onLiveBitrateChanged(liveBitrateKbps);
+            }
+            updateBitrateHintText();
+        });
+        adaptiveRow.addView(adaptiveSwitch);
+        panel.addView(adaptiveRow);
 
         LinearLayout kbRow = new LinearLayout(activity);
         kbRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -613,6 +736,83 @@ public class QuickMenuOverlay {
         int smallH = Math.max(1, src.getHeight() / 16);
         Bitmap small = Bitmap.createScaledBitmap(src, smallW, smallH, true);
         return Bitmap.createScaledBitmap(small, src.getWidth(), src.getHeight(), true);
+    }
+
+    public void setPoorConnection(boolean poor) {
+        isPoorConnection = poor;
+        if (poorConnectionIsland == null) return;
+        if (poor) {
+            if (poorConnectionIsland.getVisibility() != View.VISIBLE) {
+                poorConnectionIsland.setAlpha(0f);
+                poorConnectionIsland.setVisibility(View.VISIBLE);
+                poorConnectionIsland.animate().alpha(1f).setDuration(200).start();
+            }
+        } else {
+            if (poorConnectionIsland.getVisibility() == View.VISIBLE) {
+                poorConnectionIsland.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+                    if (!isPoorConnection && poorConnectionIsland != null) {
+                        poorConnectionIsland.setVisibility(View.GONE);
+                    }
+                }).start();
+            }
+        }
+    }
+
+    private void updateBitrateHintText() {
+        if (bitrateHintView == null) return;
+        if (adaptiveBitrateEnabled && liveBitrateKbps != prefConfig.bitrate) {
+            bitrateHintView.setText(String.format("Appliqué en direct • Bitrate actif : %.1f Mbps", liveBitrateKbps / 1000.0f));
+            bitrateHintView.setTextColor(0xFFFBBF24);
+        } else {
+            bitrateHintView.setText("Appliqué en direct sans redémarrer le stream.");
+            bitrateHintView.setTextColor(0xFF94A3B8);
+        }
+    }
+
+    private void runAdaptiveBitrateTick() {
+        if (!adaptiveBitrateEnabled) return;
+        if (liveBitrateKbps <= 0) liveBitrateKbps = prefConfig.bitrate;
+        if (adaptiveCooldownTicks > 0) adaptiveCooldownTicks--;
+
+        long rttInfo = MoonBridge.getEstimatedRttInfo();
+        long rtt = (rttInfo != -1) ? (rttInfo >> 32) : -1;
+        long variance = (rttInfo != -1) ? (rttInfo & 0xFFFFFFFFL) : 0;
+        if (rtt > 0) {
+            if (baselineRttMs <= 0) {
+                baselineRttMs = rtt;
+            } else if (!isPoorConnection && variance < 15) {
+                baselineRttMs = (long) (baselineRttMs * 0.92 + rtt * 0.08);
+            }
+        }
+
+        int targetKbps = prefConfig.bitrate;
+        int minKbps = Math.max(2000, targetKbps / 5);
+        boolean rttSpike = (baselineRttMs > 0 && rtt > baselineRttMs + 45 && variance > 12);
+        boolean degraded = isPoorConnection || rttSpike;
+
+        if (degraded) {
+            adaptiveGoodTicks = 0;
+            if (adaptiveCooldownTicks == 0 && liveBitrateKbps > minKbps) {
+                int nextKbps = Math.max(minKbps, ((int) (liveBitrateKbps * 0.80f) / 500) * 500);
+                if (nextKbps != liveBitrateKbps) {
+                    liveBitrateKbps = nextKbps;
+                    adaptiveCooldownTicks = 2;
+                    callbacks.onLiveBitrateChanged(liveBitrateKbps);
+                    updateBitrateHintText();
+                }
+            }
+        } else {
+            adaptiveGoodTicks++;
+            if (adaptiveGoodTicks >= 6 && adaptiveCooldownTicks == 0 && liveBitrateKbps < targetKbps) {
+                int nextKbps = Math.min(targetKbps, Math.max(liveBitrateKbps + 1000, ((int) (liveBitrateKbps * 1.12f) / 500) * 500));
+                if (nextKbps != liveBitrateKbps) {
+                    liveBitrateKbps = nextKbps;
+                    adaptiveCooldownTicks = 3;
+                    callbacks.onLiveBitrateChanged(liveBitrateKbps);
+                    updateBitrateHintText();
+                }
+            }
+        }
     }
 
     public void showRestartingOverlay(Bitmap blurredFrame) {

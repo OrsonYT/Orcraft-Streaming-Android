@@ -813,6 +813,11 @@ public class NvHTTP {
                 "width=" + width + "&height=" + height + "&scale=" + scalePercent);
     }
 
+    public void applyOrcraftLiveBitrate(int bitrateKbps) throws IOException {
+        openHttpConnectionToString(httpClientShortConnectTimeout, getHttpsUrl(true), "orcraft/bitrate",
+                "bitrate=" + bitrateKbps);
+    }
+
     public String getOrcraftClipboard() throws IOException {
         return openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "orcraft/clipboard");
     }
