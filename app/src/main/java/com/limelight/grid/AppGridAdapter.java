@@ -2,7 +2,10 @@ package com.limelight.grid;
 
 import android.content.Context;
 import android.graphics.BitmapFactory;
+import android.graphics.Outline;
+import android.os.Build;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -162,6 +165,21 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
 
     @Override
     public void populateView(View parentView, ImageView imgView, ProgressBar prgView, TextView txtView, ImageView overlayView, AppView.AppObject obj) {
+        View cardContainer = parentView.findViewById(R.id.app_card_container);
+        if (cardContainer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (cardContainer.getTag() == null) {
+                final float radiusPx = 16f * context.getResources().getDisplayMetrics().density;
+                cardContainer.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+                    }
+                });
+                cardContainer.setClipToOutline(true);
+                cardContainer.setTag(Boolean.TRUE);
+            }
+        }
+
         // Let the cached asset loader handle it
         loader.populateImageView(obj.app, imgView, txtView);
 
