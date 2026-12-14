@@ -358,6 +358,12 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     }
 
     @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.orcraft_pop_enter, R.anim.orcraft_pop_exit);
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
 

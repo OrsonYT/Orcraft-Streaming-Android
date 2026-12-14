@@ -39,6 +39,7 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
 
     private CachedAppAssetLoader loader;
     private Set<Integer> hiddenAppIds = new HashSet<>();
+    private Set<Integer> animatedAppIds = new HashSet<>();
     private ArrayList<AppView.AppObject> allApps = new ArrayList<>();
 
     public AppGridAdapter(Context context, PreferenceConfiguration prefs, ComputerDetails computer, String uniqueId, boolean showHiddenApps) {
@@ -161,6 +162,7 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
     public void clear() {
         super.clear();
         allApps.clear();
+        animatedAppIds.clear();
     }
 
     @Override
@@ -192,11 +194,31 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
             overlayView.setVisibility(View.GONE);
         }
 
-        if (obj.isHidden) {
-            parentView.setAlpha(0.40f);
-        }
-        else {
-            parentView.setAlpha(1.0f);
+        float targetAlpha = obj.isHidden ? 0.40f : 1.0f;
+        int appId = obj.app.getAppId();
+        if (!animatedAppIds.contains(appId)) {
+            animatedAppIds.add(appId);
+            int idx = Math.max(0, itemList.indexOf(obj));
+            float offsetPx = 26f * context.getResources().getDisplayMetrics().density;
+            parentView.animate().cancel();
+            parentView.setAlpha(0f);
+            parentView.setTranslationY(offsetPx);
+            parentView.setScaleX(0.90f);
+            parentView.setScaleY(0.90f);
+            parentView.animate()
+                    .alpha(targetAlpha)
+                    .translationY(0f)
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .setDuration(320)
+                    .setStartDelay(Math.min(idx, 8) * 55L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
+        } else {
+            parentView.setAlpha(targetAlpha);
+            parentView.setTranslationY(0f);
+            parentView.setScaleX(1.0f);
+            parentView.setScaleY(1.0f);
         }
     }
 }

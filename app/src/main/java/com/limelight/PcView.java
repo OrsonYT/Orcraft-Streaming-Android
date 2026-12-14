@@ -617,6 +617,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         i.putExtra(AppView.NEW_PAIR_EXTRA, newlyPaired);
         i.putExtra(AppView.SHOW_HIDDEN_APPS_EXTRA, showHiddenGames);
         startActivity(i);
+        overridePendingTransition(R.anim.orcraft_zoom_enter, R.anim.orcraft_zoom_exit);
     }
 
     @Override
