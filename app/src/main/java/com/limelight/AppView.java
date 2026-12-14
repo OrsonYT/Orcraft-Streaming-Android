@@ -17,7 +17,6 @@ import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
-import com.limelight.utils.OrcraftPcCardPrefs;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -43,9 +42,6 @@ import android.view.ContextMenu.ContextMenuInfo;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -74,7 +70,6 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     private final static int VIEW_DETAILS_ID = 5;
     private final static int CREATE_SHORTCUT_ID = 6;
     private final static int HIDE_APP_ID = 7;
-    private final static int PIN_APP_ID = 8;
 
     public final static String HIDDEN_APPS_PREF_FILENAME = "HiddenApps";
 
@@ -314,33 +309,10 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
         }
 
         String computerName = getIntent().getStringExtra(NAME_EXTRA);
-        ComputerDetails tempDetails = new ComputerDetails();
-        tempDetails.uuid = uuidString;
-        tempDetails.name = computerName;
-        String displayName = OrcraftPcCardPrefs.getDisplayName(this, tempDetails);
-        String specs = OrcraftPcCardPrefs.getSpecs(this, tempDetails);
 
         TextView label = findViewById(R.id.appListText);
-        setTitle(displayName);
-        label.setText(displayName);
-
-        TextView specsLabel = findViewById(R.id.appListSpecs);
-        if (specsLabel != null) {
-            specsLabel.setText(specs.isEmpty() ? "Orcraft Host" : specs);
-        }
-
-        EditText searchInput = findViewById(R.id.appSearchInput);
-        if (searchInput != null) {
-            searchInput.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    if (appGridAdapter != null) {
-                        appGridAdapter.setSearchFilter(s != null ? s.toString() : "");
-                    }
-                }
-                @Override public void afterTextChanged(Editable s) {}
-            });
-        }
+        setTitle(computerName);
+        label.setText(computerName);
 
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
@@ -435,10 +407,6 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
             }
         }
 
-        MenuItem pinAppItem = menu.add(Menu.NONE, PIN_APP_ID, 2, "Épingler en favoris");
-        pinAppItem.setCheckable(true);
-        pinAppItem.setChecked(appGridAdapter.isAppPinned(selectedApp.app.getAppId()));
-
         // Only show the hide checkbox if this is not the currently running app or it's already hidden
         if (lastRunningAppId != selectedApp.app.getAppId() || selectedApp.isHidden) {
             MenuItem hideAppItem = menu.add(Menu.NONE, HIDE_APP_ID, 3, getResources().getString(R.string.applist_menu_hide_app));
@@ -506,10 +474,6 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                         });
                     }
                 }, null);
-                return true;
-
-            case PIN_APP_ID:
-                appGridAdapter.setAppPinned(app.app.getAppId(), !item.isChecked());
                 return true;
 
             case VIEW_DETAILS_ID:

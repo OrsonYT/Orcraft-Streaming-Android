@@ -13,15 +13,12 @@ import com.limelight.nvstream.http.ComputerDetails;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.util.HashSet;
-import java.util.Set;
 
 public class OrcraftPcCardPrefs {
     private static final String PREFS_NAME = "orcraft_pc_cards";
     private static final String KEY_NAME_PREFIX = "name_";
     private static final String KEY_SPECS_PREFIX = "specs_";
     private static final String KEY_WP_PREFIX = "wp_";
-    private static final String KEY_PINNED_PREFIX = "pinned_";
 
     public static final int[] PRESET_DRAWABLES = new int[] {
             R.drawable.orcraft_wp_1,
@@ -177,54 +174,12 @@ public class OrcraftPcCardPrefs {
         return decoded;
     }
 
-    public static boolean isDesktopAppName(String appName) {
-        if (appName == null) return false;
-        String lower = appName.trim().toLowerCase();
-        return lower.equals("desktop") || lower.equals("bureau") ||
-                lower.equals("bureau windows") || lower.equals("mstsc.exe");
-    }
-
-    public static Set<Integer> getPinnedAppIds(Context ctx, String uuid) {
-        Set<Integer> result = new HashSet<>();
-        if (uuid == null || uuid.isEmpty()) return result;
-        Set<String> raw = prefs(ctx).getStringSet(KEY_PINNED_PREFIX + uuid, null);
-        if (raw != null) {
-            for (String s : raw) {
-                try {
-                    result.add(Integer.parseInt(s));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        return result;
-    }
-
-    public static boolean isAppPinned(Context ctx, String uuid, int appId) {
-        return getPinnedAppIds(ctx, uuid).contains(appId);
-    }
-
-    public static void setAppPinned(Context ctx, String uuid, int appId, boolean pinned) {
-        if (uuid == null || uuid.isEmpty()) return;
-        Set<Integer> ids = getPinnedAppIds(ctx, uuid);
-        if (pinned) {
-            ids.add(appId);
-        } else {
-            ids.remove(appId);
-        }
-        Set<String> out = new HashSet<>();
-        for (Integer id : ids) {
-            out.add(String.valueOf(id));
-        }
-        prefs(ctx).edit().putStringSet(KEY_PINNED_PREFIX + uuid, out).apply();
-    }
-
     public static void clearForComputer(Context ctx, String uuid) {
         if (uuid == null || uuid.isEmpty()) return;
         prefs(ctx).edit()
                 .remove(KEY_NAME_PREFIX + uuid)
                 .remove(KEY_SPECS_PREFIX + uuid)
                 .remove(KEY_WP_PREFIX + uuid)
-                .remove(KEY_PINNED_PREFIX + uuid)
                 .apply();
         sCustomBitmapCache.remove(uuid);
         File f = new File(new File(ctx.getFilesDir(), "orcraft_wallpapers"), uuid + ".jpg");
